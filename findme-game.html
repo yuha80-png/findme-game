@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>나를 찾아줘 — 설목지의 비밀</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Noto+Sans+KR:wght@400;700;900&family=Special+Elite&display=swap" rel="stylesheet"/>
+<style>
+/* ══ RESET & BASE ══ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blood:#8b0000;
+  --red:#dc2626;
+  --dim:#d1d1d1;
+  --dark:#050510;
+  --fog:rgba(0,0,0,.75);
+}
+html,body{width:100%;min-height:100vh;overflow-x:hidden;background:var(--dark);}
+body{font-family:'Noto Sans KR',sans-serif;color:var(--dim);cursor:crosshair;}
+
+/* ── NOISE OVERLAY ── */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:.35;mix-blend-mode:overlay;
+}
+
+/* ── BG FOREST ── */
+.bg-scene{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(100,0,0,.18) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 100%, rgba(0,20,40,.6) 0%, transparent 50%),
+    linear-gradient(180deg,#020208 0%,#08030a 40%,#050208 100%);
+}
+.bg-scene::after{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(0,0,0,.04) 3px,
+    rgba(0,0,0,.04) 4px
+  );
+  pointer-events:none;
+}
+
+/* ── SCREENS ── */
+.screen{position:relative;z-index:10;display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;padding:20px;}
+.screen.active{display:flex;}
+
+/* ══ INTRO ══ */
+#s-intro{text-align:center;}
+.intro-wrap{max-width:600px;}
+.intro-title{
+  font-family:'Creepster',cursive;font-size:clamp(3rem,10vw,6rem);
+  color:var(--red);line-height:1;margin-bottom:.3em;
+  text-shadow:0 0 30px rgba(220,38,38,.6), 0 0 60px rgba(220,38,38,.3);
+  animation:title-flicker 4s ease-in-out infinite;
+}
+@keyframes title-flicker{
+  0%,90%,92%,94%,100%{opacity:1;}
+  91%,93%{opacity:.3;}
+}
+.intro-subtitle{
+  font-family:'Special Elite',cursive;font-size:.95rem;
+  color:rgba(255,255,255,.35);letter-spacing:4px;text-transform:uppercase;
+  margin-bottom:2rem;
+}
+.intro-story{
+  background:rgba(0,0,0,.5);border:1px solid rgba(139,0,0,.3);border-radius:4px;
+  padding:1.5rem 2rem;margin-bottom:2.5rem;line-height:2;font-size:.95rem;
+  color:rgba(209,209,209,.85);text-align:left;
+  position:relative;
+}
+.intro-story::before{
+  content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--blood);
+}
+.intro-story em{color:var(--red);font-style:normal;font-weight:700;}
+.btn-enter{
+  font-family:'Special Elite',cursive;font-size:1.1rem;letter-spacing:3px;
+  text-transform:uppercase;padding:14px 48px;
+  border:2px solid var(--red);color:var(--red);background:transparent;
+  cursor:pointer;transition:all .3s;position:relative;overflow:hidden;
+}
+.btn-enter::before{
+  content:'';position:absolute;inset:0;background:var(--red);
+  transform:translateX(-100%);transition:transform .3s;z-index:-1;
+}
+.btn-enter:hover::before{transform:translateX(0);}
+.btn-enter:hover{color:white;}
+
+/* ══ GAME ══ */
+#s-game{justify-content:flex-start;padding:16px;}
+.game-layout{
+  width:100%;max-width:1100px;display:grid;
+  grid-template-columns:1fr;gap:16px;
+}
+@media(min-width:800px){.game-layout{grid-template-columns:320px 1fr;}}
+
+/* ── DOLL PANEL ── */
+.doll-panel{
+  background:rgba(0,0,0,.7);border:1px solid rgba(139,0,0,.25);border-radius:8px;
+  padding:20px;display:flex;flex-direction:column;align-items:center;
+  position:relative;overflow:hidden;
+}
+.doll-panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blood),transparent);
+}
+.doll-title{
+  font-family:'Creepster',cursive;font-size:1.4rem;color:var(--red);
+  margin-bottom:16px;letter-spacing:2px;text-shadow:0 0 12px rgba(220,38,38,.5);
+}
+.doll-stage{
+  width:200px;height:260px;position:relative;margin:0 auto 16px;
+  transition:opacity .8s ease;
+}
+.doll-stage.hidden-stage{opacity:0;visibility:hidden;}
+/* 인형 이미지 */
+.doll-img{
+  width:100%;height:100%;object-fit:contain;display:block;
+  filter:drop-shadow(0 0 12px rgba(220,38,38,.35));
+}
+.doll-img.evolving{
+  animation:doll-horror-appear .9s cubic-bezier(.2,.7,.3,1.2);
+}
+@keyframes doll-horror-appear{
+  0%{
+    transform:scale(1.6) translateY(-10px);
+    filter:brightness(0%) contrast(180%) drop-shadow(0 0 0 transparent);
+    opacity:0;
+  }
+  15%{
+    transform:scale(1.4) translateY(-5px);
+    filter:brightness(400%) contrast(200%) hue-rotate(-30deg) drop-shadow(0 0 30px rgba(255,0,0,.9));
+    opacity:1;
+  }
+  20%{
+    transform:scale(1.45) translate(-8px,2px);
+    filter:brightness(250%) contrast(160%) drop-shadow(0 0 20px rgba(255,0,0,.8));
+  }
+  25%{
+    transform:scale(1.4) translate(8px,-2px);
+    filter:brightness(60%) contrast(220%) drop-shadow(0 0 25px rgba(139,0,0,.8));
+  }
+  30%{
+    transform:scale(1.42) translate(-4px,1px);
+    filter:brightness(300%) contrast(180%) drop-shadow(0 0 18px rgba(255,0,0,.7));
+  }
+  40%{
+    transform:scale(1.2);
+    filter:brightness(140%) contrast(130%) drop-shadow(0 0 18px rgba(220,38,38,.7));
+  }
+  100%{
+    transform:scale(1);
+    filter:drop-shadow(0 0 12px rgba(220,38,38,.35));
+    opacity:1;
+  }
+}
+
+/* 인형 등장 시 화면 빨간 깜빡임 */
+#evolve-flash{
+  position:fixed;inset:0;z-index:150;pointer-events:none;
+  background:radial-gradient(ellipse at center, rgba(255,0,0,.55) 0%, rgba(139,0,0,.3) 40%, transparent 80%);
+  opacity:0;transition:opacity .15s;
+}
+#evolve-flash.show{opacity:1;}
+
+/* 영상 모달 (오답 + 엔딩 공통) */
+#video-modal, #ending-modal{
+  position:fixed;inset:0;z-index:500;background:#000;
+  display:none;align-items:center;justify-content:center;
+}
+#video-modal.show, #ending-modal.show{display:flex;}
+#video-modal video, #ending-modal video{
+  max-width:100%;max-height:100%;
+  width:auto;height:100vh;
+  object-fit:contain;
+  background:#000;
+}
+
+/* 사운드 토글 버튼 */
+.btn-sound{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;padding:5px 12px;color:rgba(255,255,255,.4);
+  font-size:1rem;cursor:pointer;transition:all .15s;
+}
+.btn-sound:hover{background:rgba(255,255,255,.12);color:white;}
+.btn-sound.muted{opacity:.4;}
+.progress-row{width:100%;display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.progress-bar{
+  flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;
+}
+.progress-fill{height:100%;background:var(--blood);border-radius:4px;transition:width .5s ease;}
+.progress-text{font-size:.7rem;color:rgba(255,255,255,.35);font-family:'Special Elite',cursive;white-space:nowrap;}
+.status-msg{
+  font-size:.82rem;color:rgba(209,209,209,.6);text-align:center;line-height:1.6;
+  min-height:40px;transition:all .3s;
+}
+.status-msg.urgent{color:var(--red);font-weight:700;}
+
+/* ── QUIZ PANEL ── */
+.quiz-panel{
+  background:rgba(8,3,12,.8);border:1px solid rgba(139,0,0,.2);border-radius:8px;
+  padding:28px;display:flex;flex-direction:column;justify-content:center;
+  position:relative;min-height:300px;
+}
+.quiz-panel::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(139,0,0,.4),transparent);
+}
+.quiz-label{
+  font-family:'Special Elite',cursive;font-size:.65rem;letter-spacing:4px;
+  text-transform:uppercase;color:rgba(220,38,38,.6);margin-bottom:6px;
+}
+.quiz-part-name{
+  font-size:.85rem;font-weight:700;color:rgba(255,255,255,.3);
+  margin-bottom:14px;letter-spacing:1px;
+}
+.quiz-question{
+  font-size:1.25rem;font-weight:700;color:white;line-height:1.6;
+  margin-bottom:24px;
+  text-shadow:0 1px 8px rgba(0,0,0,.8);
+}
+.quiz-question em{
+  color:#fbbf24;font-style:normal;
+  text-shadow:0 0 12px rgba(251,191,36,.4);
+}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.opt-btn{
+  padding:12px 8px;
+  background:rgba(255,255,255,.04);border:2px solid rgba(255,255,255,.1);
+  border-radius:12px;color:rgba(255,255,255,.75);
+  cursor:pointer;transition:all .2s;text-align:center;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;min-height:100px;
+}
+.opt-btn:hover:not(:disabled){border-color:rgba(220,38,38,.7);background:rgba(220,38,38,.08);color:white;transform:translateY(-2px);}
+.opt-btn img{display:block;width:90px;height:90px;object-fit:cover;border-radius:8px;transition:filter .2s;}
+.opt-btn:hover:not(:disabled) img{filter:drop-shadow(0 0 6px rgba(220,38,38,.6));}
+.opt-btn.correct{
+  background:rgba(34,197,94,.15);border-color:#22c55e;color:#86efac;
+  animation:correct-flash .4s ease;
+}
+.opt-btn.correct img{filter:drop-shadow(0 0 8px rgba(34,197,94,.8));}
+.opt-btn.wrong{
+  background:rgba(220,38,38,.12);border-color:var(--red);color:#fca5a5;
+  animation:shake .4s ease;
+}
+@keyframes correct-flash{0%{transform:scale(1.08);}100%{transform:scale(1);}}
+@keyframes shake{
+  0%,100%{transform:translateX(0);}
+  20%,60%{transform:translateX(-6px);}
+  40%,80%{transform:translateX(6px);}
+}
+.opt-btn:disabled{pointer-events:none;cursor:default;}
+
+/* HUD */
+.hud-bar{
+  width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;margin-bottom:8px;
+}
+.hud-score{
+  font-family:'Special Elite',cursive;font-size:.85rem;
+  color:rgba(255,255,255,.4);letter-spacing:2px;
+}
+.hud-score span{color:var(--red);font-size:1.1rem;}
+.btn-hud{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;padding:5px 14px;color:rgba(255,255,255,.4);
+  font-family:'Noto Sans KR',sans-serif;font-size:.72rem;cursor:pointer;
+  transition:all .15s;
+}
+.btn-hud:hover{background:rgba(255,255,255,.12);color:white;}
+
+/* ── WRONG FLASH ── */
+#wrong-flash{
+  position:fixed;inset:0;z-index:200;pointer-events:none;
+  background:rgba(139,0,0,.4);opacity:0;transition:opacity .1s;
+}
+#wrong-flash.show{opacity:1;}
+
+/* ══ FINAL TERROR ══ */
+#s-terror{
+  position:fixed;inset:0;z-index:300;
+  display:none;align-items:center;justify-content:center;flex-direction:column;
+  background:#000;text-align:center;padding:20px;
+}
+#s-terror.active{display:flex;}
+.terror-title{
+  font-family:'Creepster',cursive;font-size:clamp(2.5rem,8vw,5rem);color:#8b0000;
+  text-shadow:0 0 40px rgba(139,0,0,.8);
+  animation:terror-pulse 1s ease-in-out infinite;
+  margin-bottom:1rem;
+}
+@keyframes terror-pulse{
+  0%,100%{text-shadow:0 0 40px rgba(139,0,0,.8),0 0 80px rgba(139,0,0,.4);}
+  50%{text-shadow:0 0 80px rgba(255,0,0,1),0 0 140px rgba(255,0,0,.6);}
+}
+.terror-msg{font-size:1.2rem;color:rgba(255,255,255,.6);margin-bottom:3rem;line-height:1.8;}
+.terror-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+.btn-terror{
+  font-family:'Special Elite',cursive;font-size:.9rem;letter-spacing:2px;
+  text-transform:uppercase;padding:12px 32px;cursor:pointer;transition:all .2s;
+}
+.btn-terror.primary{border:2px solid var(--red);color:var(--red);background:transparent;}
+.btn-terror.primary:hover{background:var(--red);color:white;}
+.btn-terror.secondary{border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.4);background:transparent;}
+.btn-terror.secondary:hover{border-color:rgba(255,255,255,.5);color:white;}
+.blood-drip{
+  font-size:3rem;margin-bottom:1rem;
+  animation:blood-pulse 1.5s ease-in-out infinite alternate;
+}
+@keyframes blood-pulse{0%{opacity:.4;}100%{opacity:1;}}
+
+/* ══ END GOOD ══ */
+#s-end{
+  position:fixed;inset:0;z-index:300;
+  display:none;align-items:center;justify-content:center;flex-direction:column;
+  background:rgba(0,0,0,.95);text-align:center;padding:20px;
+}
+#s-end.active{display:flex;}
+.end-title{
+  font-family:'Creepster',cursive;font-size:clamp(2rem,7vw,4rem);
+  color:#fbbf24;text-shadow:0 0 30px rgba(251,191,36,.5);
+  margin-bottom:1rem;animation:glow-gold 2s ease-in-out infinite;
+}
+@keyframes glow-gold{
+  0%,100%{text-shadow:0 0 20px rgba(251,191,36,.4);}
+  50%{text-shadow:0 0 50px rgba(251,191,36,.8),0 0 100px rgba(251,191,36,.3);}
+}
+.end-score{font-size:1.1rem;color:rgba(255,255,255,.5);margin-bottom:.5rem;}
+.end-score strong{color:#fbbf24;font-size:1.6rem;}
+.end-msg{
+  max-width:500px;line-height:2;font-size:.9rem;color:rgba(209,209,209,.7);
+  margin-bottom:2.5rem;
+  background:rgba(0,0,0,.5);border:1px solid rgba(251,191,36,.2);
+  padding:1.2rem 1.5rem;border-radius:4px;
+}
+.end-doll{font-size:4rem;margin-bottom:1rem;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+</style>
+</head>
+<body>
+
+<div class="bg-scene"></div>
+<div id="wrong-flash"></div>
+<div id="evolve-flash"></div>
+
+<!-- 오답 시 재생되는 영상 모달 -->
+<div id="video-modal">
+  <video id="wrong-video" src="wrong-answer.mp4" playsinline preload="auto"></video>
+</div>
+
+<!-- 만점 엔딩 영상 모달 -->
+<div id="ending-modal">
+  <video id="ending-video" src="ending.mp4" playsinline preload="auto"></video>
+</div>
+
+<!-- 배경음악 -->
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+
+<!-- ══ INTRO ══ -->
+<div id="s-intro" class="screen active">
+  <div class="intro-wrap">
+    <h1 class="intro-title">Find Me!</h1>
+    <div class="intro-subtitle">설목지의 비밀</div>
+    <div class="intro-story">
+      아무것도 보이지 않는 어두운 밤의 '설목지' 저수지…<br>
+      이사 간 단짝 친구가 남긴 소중한 인형을 되찾으러 왔습니다.<br><br>
+      <em>"너의 소중한 것을 찾고 싶으면…</em><br>
+      <em>나를 제대로 설명해줘."</em><br><br>
+      인형이 어둠 속에서 속삭입니다.<br>
+      영어 설명을 읽고 올바른 부품을 찾아내세요.
+    </div>
+    <button class="btn-enter" onclick="G.goGame()">숲으로 들어가기</button>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="s-game" class="screen">
+  <div class="hud-bar">
+    <div class="hud-score">PARTS &nbsp;<span id="hud-found">0</span>/<span id="hud-total">10</span></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-sound muted" id="btn-sound" onclick="G.toggleSound()" title="배경음 켜기/끄기">🔇</button>
+      <button class="btn-hud" onclick="G.goIntro()">🏠 처음으로</button>
+    </div>
+  </div>
+
+  <div class="game-layout">
+    <!-- 인형 패널 -->
+    <div class="doll-panel">
+      <div class="doll-title">내 소중한 인형…</div>
+      <div class="doll-stage">
+        <img id="doll-img" class="doll-img" alt="" />
+      </div>
+
+      <div class="progress-row">
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+        <div class="progress-text" id="prog-text">0/10</div>
+      </div>
+      <div class="status-msg" id="status-msg">인형 부품을 10개 찾아야 해…</div>
+    </div>
+
+    <!-- 퀴즈 패널 -->
+    <div class="quiz-panel" id="quiz-panel">
+      <div class="quiz-label">🔍 Description</div>
+      <div class="quiz-part-name" id="quiz-part-name"></div>
+      <div class="quiz-question" id="quiz-q"></div>
+      <div class="options-grid" id="options"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FINAL TERROR ══ -->
+<div id="s-terror" class="screen">
+  <div class="blood-drip">🩸</div>
+  <div class="terror-title">"나를… 찾았어?"</div>
+  <div class="terror-msg">
+    아무런 보상도, 소리도 들리지 않는다…<br>
+    인형의 눈이 천천히 열린다.<br>
+    <em style="color:#dc2626;">그 눈은… 빨간색이었다.</em>
+  </div>
+  <div class="terror-actions">
+    <button class="btn-terror primary" onclick="G.restart()">↺ 다시 찾기</button>
+    <button class="btn-terror secondary" onclick="G.goIntro()">🏠 처음으로</button>
+  </div>
+</div>
+
+<!-- ══ GOOD END ══ -->
+<div id="s-end" class="screen">
+  <div class="end-doll">🪆</div>
+  <div class="end-title">인형을 되찾았다!</div>
+  <div class="end-score">정확도 <strong id="end-acc">100%</strong></div>
+  <div class="end-msg" id="end-msg">
+    인형이 완성되자 저수지에서 따뜻한 빛이 흘러나왔다.<br>
+    친구의 목소리가 들린다. <em style="color:#fbbf24;">"고마워… 이제 편히 쉴 수 있어."</em><br><br>
+    영어 설명을 모두 읽고 올바른 부품을 찾아냈어요! 🎉
+  </div>
+  <div class="terror-actions">
+    <button class="btn-terror primary" onclick="G.restart()">↺ 다시 하기</button>
+    <button class="btn-terror secondary" onclick="G.goIntro()">🏠 처음으로</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   QUIZ DATA — 총 10문제
+   id = 인형 부품 식별자 (현재는 부품별 활성화 안 함, 단계별 이미지로 진화)
+   opts 안의 값 = images/{key}.png 파일명과 일치해야 함
+══════════════════════════════════════════ */
+
+var IMG_DIR = 'images/';
+
+var QUESTIONS = [
+  {
+    id:'legs', name:'Part 1 — Legs',
+    q:'She has <em>long, slender legs</em>. What body part is this?',
+    opts:['q1_legs_long','q1_arms','q1_ears','q1_feet'],
+    ans:'q1_legs_long',
+    found:'다리를 찾았어요!'
+  },
+  {
+    id:'arms', name:'Part 2 — Arms',
+    q:'She has <em>thin arms</em> with small hands at the end. What is this?',
+    opts:['q2_arms_thin','q2_arms_muscle','q2_arms_short','q2_no_arms'],
+    ans:'q2_arms_thin',
+    found:'팔을 찾았어요!'
+  },
+  {
+    id:'clothes', name:'Part 3 — Dress',
+    q:'She is wearing a <em>bright yellow dress</em> with an orange ribbon. What is it?',
+    opts:['q3_dress_yellow','q3_dress_pink','q3_pants_blue','q3_coat_grey'],
+    ans:'q3_dress_yellow',
+    found:'예쁜 드레스를 찾았어요!'
+  },
+  {
+    id:'shoes', name:'Part 4 — Shoes',
+    q:'She is wearing <em>small red shoes</em> on her feet. What is this?',
+    opts:['q4_hat','q4_shoes_big','q4_shoes_red','q4_socks'],
+    ans:'q4_shoes_red',
+    found:'빨간 신발을 찾았어요!'
+  },
+  {
+    id:'face', name:'Part 5 — Face',
+    q:'She has a <em>round, pale face</em>. What part of the body is this?',
+    opts:['q5_back','q5_face_round','q5_foot','q5_hand'],
+    ans:'q5_face_round',
+    found:'얼굴을 찾았어요…'
+  },
+  {
+    id:'eyes', name:'Part 6 — Eyes',
+    q:'She has <em>big blue eyes</em> that stare at you. What are these?',
+    opts:['q6_ears','q6_eyes_blue_big','q6_mouth','q6_nose'],
+    ans:'q6_eyes_blue_big',
+    found:'파란 눈을 찾았어요… 뭔가 이상해.'
+  },
+  {
+    id:'hair', name:'Part 7 — Hair',
+    q:'She has <em>long, dark, wavy hair</em> that falls past her shoulders. What is this?',
+    opts:['q7_glasses','q7_hair_long_dark','q7_hair_short_curly','q7_hat_wide'],
+    ans:'q7_hair_long_dark',
+    found:'길고 어두운 머리카락을 찾았어요…'
+  },
+  {
+    id:'left-eye', name:'Part 8 — Left Eye',
+    q:'She has one <em>red left eye</em> that glows in the dark. What is this?',
+    opts:['q8_eye_both_black','q8_eye_both_blue','q8_eye_both_green','q8_eye_red_left'],
+    ans:'q8_eye_red_left',
+    found:'…빨간 눈을 찾았다.'
+  },
+  {
+    id:'nose', name:'Part 9 — Nose',
+    q:'She has a <em>small button nose</em>. What is this?',
+    opts:['q9_eyes','q9_mouth','q9_nose_big','q9_nose_small'],
+    ans:'q9_nose_small',
+    found:'작은 코를 찾았어요!'
+  },
+  {
+    id:'mouth', name:'Final Part — Lips',
+    q:'The last piece. She has <em>small red lips</em>. What is this?',
+    opts:['q10_ears','q10_mouth_big','q10_mouth_red','q10_nose'],
+    ans:'q10_mouth_red',
+    found:'빨간 입술을 찾았어요!'
+  }
+];
+
+var G = {
+  qi:0, correct:0, total:0, running:false,
+
+  show: function(id){
+    ['s-intro','s-game','s-terror','s-end'].forEach(function(s){
+      var el=document.getElementById(s);
+      el.classList.toggle('active',s===id);
+      el.style.display='';
+    });
+  },
+
+  goIntro: function(){
+    this.running=false;
+    this.show('s-intro');
+  },
+
+  goGame: function(){
+    // 첫 사용자 인터랙션 후이므로 BGM 자동재생 가능
+    this.soundOn=true;
+    var bgm=document.getElementById('bgm');
+    bgm.volume=0.35;
+    bgm.play().catch(function(){});
+    var btn=document.getElementById('btn-sound');
+    btn.textContent='🔊';
+    btn.classList.remove('muted');
+    this.restart();
+  },
+
+  restart: function(){
+    this.qi=0; this.correct=0; this.total=0; this.running=true;
+    // 인형 이미지 초기화 (첫 번째 문제 동안 숨김)
+    document.getElementById('doll-img').src='';
+    document.querySelector('.doll-stage').classList.add('hidden-stage');
+    document.getElementById('prog-fill').style.width='0%';
+    document.getElementById('prog-text').textContent='0/'+QUESTIONS.length;
+    document.getElementById('hud-found').textContent='0';
+    document.getElementById('hud-total').textContent=QUESTIONS.length;
+    document.getElementById('status-msg').textContent='인형 부품을 '+QUESTIONS.length+'개 찾아야 해…';
+    document.getElementById('status-msg').classList.remove('urgent');
+    this.show('s-game');
+    this.renderQ();
+  },
+
+  /* 정답 맞춘 횟수에 따라 인형 이미지 단계별 업데이트 (호러 등장 효과) */
+  updateDoll: function(stage){
+    if(stage<1) return;
+    if(stage>10) stage=10;
+    var num=stage<10 ? '0'+stage : ''+stage;
+    var img=document.getElementById('doll-img');
+    img.src=IMG_DIR+'image'+num+'.png';
+    // 화면 빨간 플래시
+    var fl=document.getElementById('evolve-flash');
+    fl.classList.add('show');
+    setTimeout(function(){ fl.classList.remove('show'); },180);
+    // 인형 등장 애니메이션 재실행
+    img.classList.remove('evolving');
+    void img.offsetWidth;
+    img.classList.add('evolving');
+    document.querySelector('.doll-stage').classList.remove('hidden-stage');
+  },
+
+  /* 사운드 토글 */
+  soundOn:false,
+  toggleSound: function(){
+    var bgm=document.getElementById('bgm');
+    var btn=document.getElementById('btn-sound');
+    this.soundOn=!this.soundOn;
+    if(this.soundOn){
+      btn.textContent='🔊';
+      btn.classList.remove('muted');
+      if(bgm.src){ bgm.volume=0.4; bgm.play().catch(function(){}); }
+    } else {
+      btn.textContent='🔇';
+      btn.classList.add('muted');
+      bgm.pause();
+    }
+  },
+
+  renderQ: function(){
+    if(this.qi>=QUESTIONS.length){ this.finish(); return; }
+    var q=QUESTIONS[this.qi];
+    document.getElementById('quiz-part-name').textContent=q.name;
+    document.getElementById('quiz-q').innerHTML=q.q;
+
+    var opts=document.getElementById('options');
+    opts.innerHTML='';
+    // Fisher-Yates 셔플 (균등 분포)
+    var shuffled=q.opts.slice();
+    for(var i=shuffled.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));
+      var tmp=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=tmp;
+    }
+    shuffled.forEach(function(opt){
+      var btn=document.createElement('button');
+      btn.className='opt-btn';
+      btn.dataset.key=opt;
+      var img=document.createElement('img');
+      img.src=IMG_DIR+opt+'.png';
+      img.alt=opt;
+      img.onerror=function(){
+        // 이미지 누락 시 placeholder
+        btn.innerHTML='<span style="font-size:2.5rem;opacity:.5;">?</span>';
+      };
+      btn.appendChild(img);
+      btn.onclick=function(){ G.pick(opt, btn); };
+      opts.appendChild(btn);
+    });
+  },
+
+  pick: function(opt, btn){
+    if(!this.running) return;
+    this.total++;
+    var q=QUESTIONS[this.qi];
+
+    // 모든 버튼 비활성화
+    document.querySelectorAll('.opt-btn').forEach(function(b){ b.disabled=true; });
+
+    if(opt===q.ans){
+      btn.classList.add('correct');
+      this.correct++;
+      // 인형 단계 진화 (정답 맞춘 횟수만큼)
+      this.updateDoll(this.correct);
+
+      var found=this.qi+1;
+      document.getElementById('prog-fill').style.width=(found/QUESTIONS.length*100)+'%';
+      document.getElementById('prog-text').textContent=found+'/'+QUESTIONS.length;
+      document.getElementById('hud-found').textContent=found;
+
+      var msg=document.getElementById('status-msg');
+      msg.textContent=q.found;
+      // 마지막 3문제부터 긴장감 UP
+      if(found>=QUESTIONS.length-2) msg.classList.add('urgent');
+
+      var self=this;
+      setTimeout(function(){
+        self.qi++;
+        self.renderQ();
+      },1000);
+    } else {
+      btn.classList.add('wrong');
+      this.wrongFlash();
+      // 정답 버튼 표시
+      document.querySelectorAll('.opt-btn').forEach(function(b){
+        if(b.dataset.key===q.ans) b.classList.add('correct');
+      });
+      // 게임 정지 & 영상 재생 후 인트로로
+      this.running=false;
+      var self=this;
+      setTimeout(function(){ self.playWrongVideo(); },800);
+    }
+  },
+
+  /* 오답 영상 재생 → 인트로로 복귀 */
+  playWrongVideo: function(){
+    var modal=document.getElementById('video-modal');
+    var vid=document.getElementById('wrong-video');
+    // BGM 음소거 (영상 사운드만 들리게)
+    var bgm=document.getElementById('bgm');
+    var wasPlaying=!bgm.paused;
+    if(wasPlaying) bgm.pause();
+    // 모달 표시 + 처음부터 재생
+    modal.classList.add('show');
+    try{ vid.currentTime=0; }catch(e){}
+    vid.muted=false;
+    var self=this;
+    var done=function(){
+      vid.removeEventListener('ended',done);
+      modal.classList.remove('show');
+      try{ vid.pause(); }catch(e){}
+      if(wasPlaying) bgm.play().catch(function(){});
+      self.goIntro();
+    };
+    vid.addEventListener('ended',done);
+    vid.play().catch(function(){
+      // 자동재생 차단 시 즉시 종료 처리
+      done();
+    });
+  },
+
+  wrongFlash: function(){
+    var fl=document.getElementById('wrong-flash');
+    fl.classList.add('show');
+    setTimeout(function(){ fl.classList.remove('show'); },300);
+    var qp=document.getElementById('quiz-panel');
+    qp.style.transform='translateX(-6px)';
+    setTimeout(function(){ qp.style.transform='translateX(6px)'; },80);
+    setTimeout(function(){ qp.style.transform='translateX(-4px)'; },160);
+    setTimeout(function(){ qp.style.transform='translateX(0)'; },240);
+  },
+
+  finish: function(){
+    this.running=false;
+    var acc=Math.round(this.correct/QUESTIONS.length*100);
+
+    if(this.correct===QUESTIONS.length){
+      // 만점 — 엔딩 영상 → 좋은 엔딩
+      document.getElementById('end-acc').textContent=acc+'%';
+      document.getElementById('end-msg').innerHTML=
+        '인형이 완성되자 저수지에서 따뜻한 빛이 흘러나왔다.<br>'
+        +'친구의 목소리가 들린다. <em style="color:#fbbf24;">"고마워… 이제 편히 쉴 수 있어."</em><br><br>'
+        +'영어 설명을 모두 읽고 올바른 부품을 찾아냈어요! 🎉';
+      this.playEndingVideo();
+    } else if(acc<50){
+      // 절반 미만 — 공포 엔딩 (현재는 오답 즉시 영상 재생/리셋이라 도달 어려움)
+      this.show('s-terror');
+    } else {
+      // 보통 — 일반 엔딩
+      document.getElementById('end-acc').textContent=acc+'%';
+      document.getElementById('end-msg').innerHTML=
+        '인형이 완성되었지만… 어딘가 어색하다.<br>'
+        +'<em style="color:#fbbf24;">'+this.correct+'/'+QUESTIONS.length+' 부품을 올바르게 찾았어요.</em><br><br>'
+        +'다시 도전해서 100%를 목표로 해보세요! 🎯';
+      this.show('s-end');
+    }
+  },
+
+  /* 만점 엔딩 영상 재생 → 엔딩 화면 */
+  playEndingVideo: function(){
+    var modal=document.getElementById('ending-modal');
+    var vid=document.getElementById('ending-video');
+    var bgm=document.getElementById('bgm');
+    var wasPlaying=!bgm.paused;
+    if(wasPlaying) bgm.pause();
+    // 인형 완성 모습을 잠깐 더 보여준 후 영상 재생 (1.2초)
+    var self=this;
+    setTimeout(function(){
+      modal.classList.add('show');
+      try{ vid.currentTime=0; }catch(e){}
+      vid.muted=false;
+      var done=function(){
+        vid.removeEventListener('ended',done);
+        modal.classList.remove('show');
+        try{ vid.pause(); }catch(e){}
+        if(wasPlaying) bgm.play().catch(function(){});
+        self.show('s-end');
+      };
+      vid.addEventListener('ended',done);
+      vid.play().catch(function(){ done(); });
+    },1200);
+  }
+};
+</script>
+
+</body>
+</html>
